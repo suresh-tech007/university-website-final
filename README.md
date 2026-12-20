@@ -270,6 +270,7 @@ Demo results: `WBB2026001` and `WBB2026002` have **published** results for DIT10
 | `COOKIE_SECURE` | `false` | `true` when served over HTTPS |
 | `COOKIE_SAME_SITE` | `lax` | `lax` for same-site deployments; `none` (with secure) for cross-site |
 | `STORAGE_DRIVER` | `local` | `local` or `cloudinary` |
+| `UPLOAD_DIR` | `backend/uploads` | Local upload directory. On Render with a persistent disk use e.g. `/var/data/uploads` |
 | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | – | Required when `STORAGE_DRIVER=cloudinary` |
 | `CLOUDINARY_FOLDER` | `wbbvet` | Cloudinary folder prefix |
 | `MAX_UPLOAD_MB` | `10` | Maximum upload size |
@@ -330,10 +331,13 @@ The frontend production build is verified with `cd frontend && npm run build`.
 
 ## File storage
 
-- `STORAGE_DRIVER=local` (default): files are written to `backend/uploads/<folder>/` and served at
-  `GET /uploads/<folder>/<file>`. URLs are built from `API_PUBLIC_URL`.
-- `STORAGE_DRIVER=cloudinary`: uploads go to Cloudinary using `CLOUDINARY_*` credentials; public IDs are
-  stored so files can be deleted/replaced cleanly.
+- `STORAGE_DRIVER=local` (default): files are written to `backend/uploads/<folder>/` (or `UPLOAD_DIR`)
+  and served at `GET /uploads/<folder>/<file>`. URLs are built from `API_PUBLIC_URL`.
+  On Render the container disk is ephemeral, so attach a persistent disk and set
+  `UPLOAD_DIR=/var/data/uploads` to keep uploads across deploys (see
+  [`docs/DEPLOYMENT_VERCEL_RENDER.md`](docs/DEPLOYMENT_VERCEL_RENDER.md#4-file-storage--local-uploader-default-or-cloudinary)).
+- `STORAGE_DRIVER=cloudinary` (optional): uploads go to Cloudinary using `CLOUDINARY_*` credentials;
+  public IDs are stored so files can be deleted/replaced cleanly.
 
 Accepted uploads: images (`jpg`, `jpeg`, `png`, `webp`) for people/gallery/avatars/student photos;
 documents (`pdf`, `doc`, `docx`, `xls`, `xlsx`, `csv`, `txt`, images) for notices, documents and student

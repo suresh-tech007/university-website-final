@@ -6,7 +6,11 @@ import config from '../config/env.js';
 import { cloudinary, isCloudinaryEnabled } from '../config/cloudinary.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOAD_ROOT = path.resolve(__dirname, '../../uploads');
+// Local upload directory. Defaults to backend/uploads; set UPLOAD_DIR to a
+// persistent volume (e.g. /var/data/uploads on a Render disk) in production.
+export const UPLOAD_ROOT = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.resolve(__dirname, '../../uploads');
 
 const safeName = (name = 'file') =>
   path.basename(name).replace(/[^a-zA-Z0-9._-]/g, '-').slice(-80);

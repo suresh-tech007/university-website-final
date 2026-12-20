@@ -7,7 +7,7 @@ This guide deploys the WBBVET University system with three managed services:
 | Frontend (React + Vite) | **Vercel** | `frontend/` | `https://wbbvet.vercel.app` |
 | Backend (Node.js + Express) | **Render** Web Service | `backend/` | `https://wbbvet-api.onrender.com` |
 | Database | **MongoDB Atlas** | — | `mongodb+srv://…/wbbvet` |
-| File uploads | **Cloudinary** | — | `https://res.cloudinary.com/…` |
+| File uploads | Local disk (`backend/uploads`, optional Render disk) or Cloudinary | — | `https://<backend>/uploads/…` |
 
 The frontend and API live on **different sites** (`vercel.app` vs `onrender.com`), so:
 
@@ -29,7 +29,7 @@ The frontend and API live on **different sites** (`vercel.app` vs `onrender.com`
 | `backend/src/app.js` | Credentialed CORS limited to configured origins; `GET /health` (DB-aware, 200/503); legacy `GET /api/health` preserved |
 | `backend/src/config/db.js` | Atlas connection via `MONGODB_URI`; prefers IPv4 for `mongodb+srv` hosts |
 | `backend/src/server.js` | Binds `process.env.PORT` (Render injects it); startup warning when Cloudinary is not active in production; graceful SIGTERM shutdown |
-| `backend/src/services/storageService.js` | Cloudinary cleanup tries `image` → `raw` → `video` resource types (uploads use `auto`) |
+| `backend/src/services/storageService.js` | Local uploads honour `UPLOAD_DIR` (for a Render persistent disk); Cloudinary cleanup tries `image` → `raw` → `video` resource types |
 | `backend/src/utils/seed.js` | Seed password is no longer printed to production logs |
 | `backend/.env.example` | Documented template for local + production variables |
 | `frontend/vercel.json` | SPA rewrites (`/* → /index.html`) and long-lived asset caching |
@@ -44,7 +44,8 @@ No API routes, business logic, database schema or existing data were changed.
 ## 2. Prerequisites
 
 - GitHub repository containing this project (see [Git commands](#8-git-commands)).
-- [Render](https://render.com) account, [Vercel](https://vercel.com) account, [MongoDB Atlas](https://cloud.mongodb.com) cluster, [Cloudinary](https://cloudinary.com) account.
+- [Render](https://render.com) account, [Vercel](https://vercel.com) account, [MongoDB Atlas](https://cloud.mongodb.com) cluster.
+- [Cloudinary](https://cloudinary.com) account **only if** you choose Cloudinary storage; the default is the local uploader.
 - Node.js **20 or newer** locally (Node 22 LTS recommended).
 
 ---
@@ -66,22 +67,54 @@ No API routes, business logic, database schema or existing data were changed.
 
 ---
 
-## 4. Cloudinary (required on Render)
+## 4. File storage — local uploader (default) or Cloudinary
 
-Render's local filesystem is **ephemeral** — uploaded student photos, documents and notices stored on disk disappear on every deploy/restart. Use Cloudinary:
+The project ships with the **local uploader** (`STORAGE_DRIVER=local`), which writes files to
+`backend/uploads/<folder>/` and serves them at `https://<backend>/uploads/<folder>/<file>`.
+The Cloudinary code path remains available but is optional and is only used when
+`STORAGE_DRIVER=cloudinary`.
+
+### Option A — local uploader + Render persistent disk (recommended if not using Cloudinary)
+
+Render's container filesystem is **ephemeral**: without a disk, uploads are lost whenever the service
+redeploys or restarts. To keep local uploads permanently:
+
+1. Render Dashboard → your service → **Disks** → **Add Disk**:
+   - Name: `wbbvet-uploads`
+   - Mount Path: `/var/data`
+   - Size: 1 GB (or more)
+   > Persistent disks require a paid Render instance type (Starter or higher). The free plan does not
+   > support disks, so on free the uploader works but files disappear on redeploy/restart.
+2. Add the environment variable:
+   ```env
+   UPLOAD_DIR=/var/data/uploads
+   ```
+3. Optional: set `API_PUBLIC_URL=https://<backend>.onrender.com` (or your custom API domain). If unset,
+   Render's `RENDER_EXTERNAL_URL` is used automatically.
+4. Uploaded files are then stored on the disk and served from `https://<backend>/uploads/...`.
+
+### Option B — local uploader without a disk
+
+Leave `UPLOAD_DIR` unset. Uploads work immediately and are served from `https://<backend>/uploads/...`,
+but they are **lost on every deploy/restart**. Suitable only for testing.
+
+### Option C — Cloudinary (optional)
 
 1. Cloudinary Console → copy **Cloud Name**, **API Key**, **API Secret**.
-2. On Render set:
-   ```
+2. Set:
+   ```env
    STORAGE_DRIVER=cloudinary
    CLOUDINARY_CLOUD_NAME=<cloud-name>
    CLOUDINARY_API_KEY=<api-key>
    CLOUDINARY_API_SECRET=<api-secret>
    CLOUDINARY_FOLDER=wbbvet
    ```
-3. The backend **refuses to start in production** if `STORAGE_DRIVER=cloudinary` is set with any of the three credentials missing.
-4. If you deliberately run with `STORAGE_DRIVER=local`, the backend logs a warning at startup and `API_PUBLIC_URL` must be the public backend URL (defaults to Render's `RENDER_EXTERNAL_URL`) — but uploads will not survive redeploys.
-5. After deployment, test an upload (Admin → Documents or Students) and confirm the returned URL begins with `https://res.cloudinary.com/…`.
+3. The backend **refuses to start in production** if `STORAGE_DRIVER=cloudinary` is set with any of the
+   three credentials missing.
+
+After deployment, test an upload (Admin → Documents or Students) and confirm the returned URL is
+`https://<backend>/uploads/...` (local) or `https://res.cloudinary.com/...` (Cloudinary), and that it
+still loads after a redeploy (required for local storage: verify the disk is attached).
 
 ---
 
@@ -117,10 +150,11 @@ Create **New → Web Service** and connect the repository (or use **New → Blue
 | `REFRESH_TOKEN_TTL` | Optional | `7d` |
 | `COOKIE_SECURE` | Yes | `true` |
 | `COOKIE_SAME_SITE` | Yes | `none` (required for Vercel → Render cross-site cookies) |
-| `STORAGE_DRIVER` | Yes | `cloudinary` |
-| `CLOUDINARY_CLOUD_NAME` | Yes | from Cloudinary |
-| `CLOUDINARY_API_KEY` | Yes | from Cloudinary |
-| `CLOUDINARY_API_SECRET` | Yes | from Cloudinary |
+| `STORAGE_DRIVER` | Yes | `local` (default) or `cloudinary` |
+| `UPLOAD_DIR` | Optional | Local storage directory. Defaults to `backend/uploads`; on a Render disk use `/var/data/uploads` |
+| `CLOUDINARY_CLOUD_NAME` | Only for Cloudinary | from Cloudinary |
+| `CLOUDINARY_API_KEY` | Only for Cloudinary | from Cloudinary |
+| `CLOUDINARY_API_SECRET` | Only for Cloudinary | from Cloudinary |
 | `CLOUDINARY_FOLDER` | Optional | `wbbvet` |
 | `MAX_UPLOAD_MB` | Optional | `10` |
 | `SEED_ADMIN_NAME` | Optional | `University Administrator` |
@@ -310,7 +344,7 @@ curl -i -X POST https://wbbvet-api.onrender.com/api/auth/login \
 - [ ] **Quick Result Entry / Manual Result Entry / Bulk Import** pages load; a verified result can be published; correction workflow requires a reason and creates a new version.
 - [ ] **Student portal** login at `/student/login` works; `/student/results` renders the marksheet; **Download PDF** and **Print** work.
 - [ ] **Public result check** at `/results` and **Verify Marksheet** at `/verify-result` work for published + verified results only; the QR code in a PDF points to `https://<vercel-url>/verify-result/<verificationId>`.
-- [ ] **File upload** (Admin → Documents or Students) stores to Cloudinary; the URL starts with `https://res.cloudinary.com/...` and still loads after a Render redeploy.
+- [ ] **File upload** (Admin → Documents or Students) works; the URL is `https://<backend>/uploads/...` (local) or `https://res.cloudinary.com/...` (Cloudinary) and still loads after a Render redeploy (local storage requires the persistent disk + `UPLOAD_DIR`).
 - [ ] Browser DevTools → Network shows no CORS errors and no requests to `localhost`.
 - [ ] `/api/auth/me` returns the signed-in user with the `wbbvet_at` cookie set as `HttpOnly; Secure; SameSite=None`.
 
@@ -353,7 +387,7 @@ preview, PDF and Excel downloads, and SPA deep links).
 | Render logs: `Invalid production configuration` | Fill the listed variables (JWT secrets ≥ 32 chars and different, HTTPS `CLIENT_URL`, real `MONGODB_URI`, all Cloudinary vars when `STORAGE_DRIVER=cloudinary`). |
 | Render logs: MongoDB connection timeout / `querySrv` | Check Atlas **Network Access** allow-list and that the password is URL-encoded; confirm the URI ends with `/wbbvet?retryWrites=true&w=majority`. |
 | Health check fails (`503 database: disconnected`) | MongoDB is unreachable from Render — check Atlas allow-list/credentials. |
-| Uploads disappear after redeploy | `STORAGE_DRIVER` is `local` or Cloudinary credentials are wrong. Set `STORAGE_DRIVER=cloudinary` and all `CLOUDINARY_*` variables. |
+| Uploads disappear after redeploy | Local storage is on the ephemeral container disk. Attach a Render persistent disk, set `UPLOAD_DIR=/var/data/uploads`, and redeploy — or switch to Cloudinary (`STORAGE_DRIVER=cloudinary`). |
 | Refreshing `/admin/results` gives 404 on Vercel | `frontend/vercel.json` must be in the Vercel Root Directory (`frontend`). Ensure no `vercel.json` overrides exist. |
 | Frontend calls `https://<vercel-app>/api/...` (404) | `VITE_API_URL` was not set at build time. Set it to `https://<render-service>.onrender.com/api` and redeploy. |
 | QR code opens `localhost:5173` | `CLIENT_URL` on Render is wrong; set it to the Vercel production URL. Existing marksheets generate the QR at request time from `CLIENT_URL`, so they update automatically. |

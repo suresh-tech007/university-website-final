@@ -10,6 +10,12 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
+    # Persistent disk for local uploads (requires a paid instance type).
+    # Uncomment together with UPLOAD_DIR=/var/data/uploads below.
+    # disk:
+    #   name: wbbvet-uploads
+    #   mountPath: /var/data
+    #   sizeGB: 1
     envVars:
       - key: NODE_ENV
         value: production
@@ -34,15 +40,11 @@ services:
       - key: COOKIE_SAME_SITE
         value: none
       - key: STORAGE_DRIVER
-        value: cloudinary
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-      - key: CLOUDINARY_FOLDER
-        value: wbbvet
+        value: local
+      # Optional: set to a Render persistent-disk path (e.g. /var/data/uploads)
+      # so local uploads survive deploys/restarts.
+      # - key: UPLOAD_DIR
+      #   sync: false
       - key: MAX_UPLOAD_MB
         value: "10"
       - key: SEED_ADMIN_NAME
