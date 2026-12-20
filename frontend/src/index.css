@@ -1,0 +1,179 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-ink;
+  }
+  ::selection {
+    @apply bg-maroon-700 text-white;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-gold-500 ring-offset-2 ring-offset-white;
+  }
+  input[type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2.5 text-sm font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2;
+  }
+  .btn-primary {
+    @apply btn bg-maroon-700 text-white shadow-sm hover:bg-maroon-800 active:scale-[0.99];
+  }
+  .btn-gold {
+    @apply btn bg-gold-500 text-maroon-950 shadow-sm hover:bg-gold-400 active:scale-[0.99];
+  }
+  .btn-outline {
+    @apply btn border border-line bg-white text-ink hover:border-maroon-300 hover:bg-maroon-50 hover:text-maroon-800;
+  }
+  .btn-ghost {
+    @apply btn text-ink-light hover:bg-maroon-50 hover:text-maroon-800;
+  }
+  .btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-light transition hover:bg-maroon-50 hover:text-maroon-800;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[13px] font-semibold text-ink;
+  }
+  .label-hint {
+    @apply mt-1 text-xs text-ink-muted;
+  }
+  .input {
+    @apply block w-full rounded-md border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm placeholder:text-ink-muted/70 transition focus:border-maroon-500 focus:outline-none focus:ring-2 focus:ring-maroon-500/15 disabled:bg-cream-200 disabled:text-ink-muted;
+  }
+  .input-error {
+    @apply border-red-400 focus:border-red-500 focus:ring-red-500/15;
+  }
+  .error-text {
+    @apply mt-1 text-xs font-medium text-red-600;
+  }
+
+  .card {
+    @apply rounded-xl border border-line bg-white shadow-card;
+  }
+  .card-header {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4;
+  }
+  .card-title {
+    @apply font-display text-lg font-bold text-ink;
+  }
+
+  .table-wrap {
+    @apply w-full overflow-x-auto;
+  }
+  .table {
+    @apply w-full min-w-[640px] border-collapse text-left text-sm;
+  }
+  .table thead th {
+    @apply whitespace-nowrap border-b border-line bg-cream-100/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-ink-light;
+  }
+  .table tbody td {
+    @apply border-b border-line/70 px-4 py-3 align-middle text-ink;
+  }
+  .table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table tbody tr {
+    @apply transition-colors hover:bg-cream-50;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-maroon-100/80 transition hover:bg-white/10 hover:text-white;
+  }
+  .sidebar-link-active {
+    @apply bg-white/15 text-white shadow-inner;
+  }
+
+  .public-prose h2 {
+    @apply mt-10 mb-3 font-display text-2xl font-bold text-ink;
+  }
+  .public-prose h3 {
+    @apply mt-8 mb-2 font-display text-xl font-bold text-ink;
+  }
+  .public-prose p {
+    @apply mb-4 leading-relaxed text-ink-light;
+  }
+  .public-prose ul {
+    @apply mb-4 space-y-2 pl-5;
+  }
+  .public-prose li {
+    @apply list-disc leading-relaxed text-ink-light marker:text-gold-600;
+  }
+
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-gold-700;
+  }
+  .link-underline {
+    @apply font-semibold text-maroon-700 underline decoration-gold-400 decoration-2 underline-offset-4 transition hover:text-maroon-900 hover:decoration-maroon-700;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+#print-root {
+  display: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body.printing {
+    background: #fff !important;
+  }
+  body.printing > #root,
+  body.printing > .go2072408551,
+  body.printing > div[role='status'] {
+    display: none !important;
+  }
+  body.printing #print-root {
+    display: block !important;
+  }
+  #print-root .marksheet {
+    border: 2px solid #6E1423 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+}

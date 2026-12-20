@@ -1,0 +1,55 @@
+# Render Blueprint — WBBVET University API
+# Deploy via Render Dashboard -> New -> Blueprint, or copy these settings manually.
+# Secrets marked `sync: false` must be entered in the Render dashboard.
+services:
+  - type: web
+    name: wbbvet-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_TTL
+        value: 30m
+      - key: REFRESH_TOKEN_TTL
+        value: 7d
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: none
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: wbbvet
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: SEED_ADMIN_NAME
+        value: University Administrator
+      - key: SEED_ADMIN_EMAIL
+        value: admin@wbbvet.ac.in
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_RESULTS_ENABLED
+        value: "true"
